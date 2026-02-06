@@ -1,0 +1,258 @@
+docker --help
+docker build .
+docker run image_id
+docker ps
+docker ps -a
+
+Build Image:
+--------
+docker build .
+
+
+delete all object:
+------------
+docker system prune -a --volumes -f
+docker image prune -a
+
+Docker Images:
+--------------
+docker images
+docker rmi image_id_or_name
+docker image inspect image_id_or_name
+docker tag apps:1.0.1 ashraf78692/node-hello-repo
+
+
+Docker container:
+--------------------
+docker stop container_name
+docker run -p 3000:3000 image_name_or_id (attached mode ie console is open for log)
+docker run -p 3000:3000 -d image_name_or_id (-d : run in detaiched mode)
+docker attach container_name (it will attach again)
+docker stop $(docker ps -aq)
+docker rm $(docker ps -aq)
+docker rm -f $(docker ps -aq)
+docker start container_name ---> container in the background(detaiched mode)
+
+docker start container_name ---> run detaiched mode cannot see log.
+docker statr -a container_name --> run in attach mode
+docker logs container_name  ---> to see the all logs
+docker logs --help
+docker logs -f container_name --> see logs in attached mode.
+docker run -it image_name_or_id ---> it will container in interactive mode where we can inter the input
+
+docker rm container_name_or_id
+docker run --help
+docker run --rm -----. it will delete container once its get stopped
+docker run --rm -d --name apps -p 3000:3000 b8b5234e776b
+docker ps 
+docker ps -a
+
+
+COPY to/from container: use for logs file
+---------------------
+docker cp dummy/. container_name:/test
+docker cp container_name:/test dummy/
+
+Sharing Pushing images DockerHub:
+---------------------------------
+1. Docker Hub
+2. Private Registry
+
+Push image to DockerHub:
+-----------------
+docker push ashraf78692/node-hello-repo:latest
+docker pull jashraf78692/node-hello-repo:latest
+
+if permission denied then run below command:
+---
+docker login
+
+
+DATA:
+-----
+different kinds of data (app data, running data from db, store in file db)
+1. temporary data
+2. permanent data
+
+Note: when container removed the data will be deleted,
+
+volumes:
+-------
+volumes are folder on your host machine hard drive which are mounted into the container
+/some-ath   ---> /app/user-data
+
+two types of volumes:
+----
+1. Anonymous volumes: 
+- Created specially for single container
+- Survive constainer shutdown/restart unless --rm is used.
+- Can not be shared across constainers
+- Since it's Anonymous, it cannot be reused(even on same image)
+- can be created like VOLUME["/app/vol"] or -v /app/vol
+
+2. Named volumes: 
+- Create in general - not tied to any specific constainer
+- Survive constainer shutdown/restart removed via Docker CLI.
+- Can be sahred across constainers
+- Can be reused for same constainer(across restarts)
+Named volume will be there always as it is not deleted by docker when container removed or stopped
+
+
+In both the cases docker sets up a folder or /path on your host machine.
+exact location is unknown to you(=dev). Managed via docke volume command.
+Also we can not edit the folder or see it.
+
+Run with volumes:
+----
+docker run -d -p 3000:80 --rm --name apps -v feedback:/app/feedback node-demo:volumes
+
+docker volume ls
+
+Bind Mounts:
+------------
+- location on host file system, not tied to any specific container.
+- Survives constainer shutdown/restart removal on host fs.
+- Can be shared across constainers.
+- Can be reused for same constainer (across restart)
+- container doesn't manage the bind Mounts.
+
+Readonly Bind Mounts: container will not change the our project folder
+---
+docke run -d --rm --name apps -p 3000:80 -v feedback:/app/feedback -v /root/DockerSpace/NodeAppData:/app:ro" -v /app/node_modules node-demo:volumes
+
+Enable to temple should be writable:
+----
+docke run -d --rm --name apps -p 3000:80 -v feedback:/app/feedback -v /root/DockerSpace/NodeAppData:/app:ro" -v /app/temp -v /app/node_modules node-demo:volumes
+
+You define a folder path /path on your host machine, and you can manage that folder.
+Great for persistent, editable (by you) data (e.g. source code).
+
+Run container with Bind Mounts:
+----
+docker run -d -p 3000:80 --rm --name apps -v feedback:/app/feedback -v "/root/DockerSpace/NodeAppData:/app" node-demo:volumes
+
+The above command with mounted volume will have issue, as it is overrid the /app folder in the container.
+To fix the issue we need to attached Anonymous volume as well in the above command.
+
+docker run -d -p 3000:80 --rm --name apps -v feedback:/app/feedback -v "/root/DockerSpace/NodeAppData:/app" -v /app/node_modules node-demo:volumes
+
+debug:
+--
+if you face issue and wanted debug then do, stop container if not stoped then
+docke logs container_name
+
+Managing volume:
+---------------
+docke volume --help
+docker volume ls
+docker volume inspect 
+docke volume rm feedback
+
+Don't COPY files from host machine to docker image using .dockerignore file:
+----------
+Create a .dockerignore file in the project root dirctory and specify the file that can not be 
+copied by COPY instruction into the docker image.
+
+ARGuments & ENVironment Variables:
+--------------------------------   
+- Docker support build time ARGuments and runtime ENVironment Variables.
+- ARG: Available inside the Dockerfile, NOT accessible in CMD or any application code.
+- Set on image build (docker build via --build-arg)
+
+- ENV: Available inside of Dockerfile and in application code
+- Set via ENV in Dockerfile or via --env on docker run.
+
+in Dockerfile
+ENV PORT 80
+EXPOSE $PORT
+
+docker run with ENV:
+----
+docker run -d -p 3000:80 --rm --env PORT=8000 --name apps -v feedback:/app/feedback -v "/root/DockerSpace/NodeAppData:/app:ro" -v /app/node_modules -v /app/temp node-demo:volumes
+
+Set ENV Variables from file:
+----
+Create the file in the root project dirctory:
+.env and add your env Variables like PORT=8000
+
+Then run the docker container:
+-----------
+with option --env-file ./.env
+docker run -d -p 3000:8000 --rm --env-file ./.env --name apps -v feedback:/app/feedback -v "/root/DockerSpace/NodeAppData:/app:ro" -v /app/node_modules -v /app/temp node-demo:volumes
+
+ARG setting in Dockerfile and it is only for Build not for run time:
+-----------
+ARG DEFAULT_PORT=80
+ENV PORT $DEFAULT_PORT
+
+Build Image like below:
+-----------
+docker build -t apps-arg-demo:dev --build-arg DEFAULT_PORT=8000 .
+
+Connect container app to Host Localhost:
+----------------------------------------
+in docker container code just we need to change the host from localhost to 
+mongodb://host.docker.internal:27017/swfavorites
+
+Run new constainer for mongodb:
+--------------
+docekr run -d --name mongodb mongo 
+docker container inspect mongodb
+
+Docker Network:
+---------------
+docker network create fav-net
+docker network ls
+docker run -d --name mongodb --network favorites mongo
+
+
+some more cmd:
+-------
+docker run --name mongodb --rm -d --network goals-net mongo 
+docker run --name mongodb --rm -d -v data:/data/db --network goals-net mongo (named volume)
+
+docker run --name mongodb --rm -d -v data:/data/db --network goals-net -e MONGO_INITDB_ROOT_USERNAME=max -e MONGO_INITDB_ROOT_PASSWORD=secret mongo
+
+docker run --rm --name backend -p 80:80 --network goals-net backend-app
+docker run --rm --name backend -v /root/DockerSpace/docker-complete/backend:/app -v /app/logs -v /app/node_modules -e MONGO_USERNAME=max -e MONGO_PASSWORD=secret -p 80:80 --network goals-net backend-app
+
+docker run -v /root/DockerSpace/docker-complete/frontend/src:/app/scr --name frontend --rm -p 3000:3000 -it react-app
+
+Docker Compose:
+---------------
+docker-compose up -d
+docker-compose down
+docker-compose --build   (This command rebuild the images having build in the services and start the containers)
+docker-compose build     (This command just rebuild the images having custom Dockerfile but will not start the container)
+
+Utility Command:
+----------------
+docker exec -it container_name npm init  (This will execute the npm init command inside the container)
+docker run -id node npm init 		 (override the default command with npm init, the default command is in dockerfile)
+
+docker run -it -v /root/DockerSpace/docker-utility:/app node-utility npm init --->(npm init command will override the 'CMD' command in the dockerfile if it has CMD command, but in case of ENTRYPOINT in dockerfile it will be appended after the ENTRYPOINT command)
+Example:
+Dockerfile:
+FROM node:14-alpine
+WORKDIR /app
+ENTRYPOINT ["npm"]
+
+docker run -it -v /root/DockerSpace/docker-utility:/app my_entry_image init
+
+version: '3.8'
+services:
+  npm:
+    build: ./
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./:/app
+      
+docker-compose run npm_service_name(npm) init (this docker-compse run will not remove the container so we need to remove it manually)
+docker-compose run --rm npm init
+
+Laveral Module:
+--------------
+
+
+

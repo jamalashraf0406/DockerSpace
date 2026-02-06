@@ -1,0 +1,12 @@
+{
+    "name": "node-api-demo",
+    "version": "1.0.0",
+    "description": "Simple Node.js API with GET and POST endpoints",
+    "main": "app.js",
+    "author": "Jamal Ashraf",
+    "license": "MIT",
+    "dependencies": {
+      "express": "^4.17.1",
+      "body-parser": "1.19.0"
+    }
+  }
